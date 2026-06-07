@@ -1,0 +1,93 @@
+/* 基礎設定 */
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  margin: 0;
+  background-color: #f4f7f6;
+  color: #333;
+}
+
+/* (2) 導覽列 UI 美化 */
+#navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #2c3e50;
+  color: white;
+  padding: 10px 20px;
+  flex-wrap: wrap; /* 空間不足時允許換行 */
+}
+
+#navbar h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.nav-buttons button {
+  background-color: #34495e;
+  color: white;
+  border: 1px solid #4a6278;
+  padding: 8px 15px;
+  margin: 5px 2px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.3s ease;
+}
+
+.nav-buttons button:hover {
+  background-color: #1abc9c;
+  border-color: #1abc9c;
+}
+
+/* 編輯器容器 */
+#editor-container {
+  display: flex;
+  gap: 15px;
+  height: calc(100vh - 80px); /* 扣除導覽列高度 */
+  padding: 15px;
+  box-sizing: border-box;
+}
+
+/* 積木區 UI */
+#blocklyDiv {
+  flex: 6;
+  min-width: 300px;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  background: #fff;
+  overflow: hidden;
+}
+
+/* 代碼預覽區 UI (改為黑底綠字的 IDE 風格) */
+#codeOutput {
+  flex: 4;
+  min-width: 300px;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  padding: 20px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 15px;
+  background-color: #1e1e1e;
+  color: #4ec9b0;
+  border: none;
+  resize: none;
+  outline: none;
+}
+
+/* (2) 平板/手機響應式設計 (RWD) */
+@media (max-width: 850px) {
+  #navbar {
+    flex-direction: column;
+    text-align: center;
+  }
+  #editor-container {
+    flex-direction: column; /* 螢幕過窄時，改為上下排列 */
+    height: auto;
+  }
+  #blocklyDiv {
+    height: 50vh; /* 積木區佔半個螢幕高 */
+  }
+  #codeOutput {
+    height: 35vh; /* 代碼區佔其餘高度 */
+  }
+}

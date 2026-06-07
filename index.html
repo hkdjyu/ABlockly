@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ABlockly</title>
+
+<script src="blockly/blockly_compressed.js"></script>
+  <script src="blockly/blocks_compressed.js"></script>
+  
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const lang = params.get('lang') || 'zh-hant';
+    document.write('<script src="blockly/msg/' + lang + '.js"><\\/script>');
+  </script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+  <script src="custom_blocks.js"></script>
+  <script src="custom_generator.js"></script>
+  <script src="blockly_generator.js"></script>
+</head>
+<body>
+
+  <div id="navbar">
+    <h1>ABlockly</h1>
+    <div class="nav-buttons">
+      <button id="btn-lang">🌍 中/EN</button>
+      <button id="btn-upload" data-i18n="upload">📂 載入</button>
+      <input type="file" id="file-input" style="display: none;" accept=".json">
+      <button id="btn-download" data-i18n="download">💾 儲存</button>
+      <button id="btn-copy" data-i18n="copy">📋 複製</button>
+      
+      <button id="btn-toggle-toolbox" data-i18n="hideToolbox">🧰 隱藏工具箱</button>
+      <button id="btn-toggle-workspace" data-i18n="hideWorkspace">🧩 隱藏積木區</button>
+      <button id="btn-toggle-code" data-i18n="hideCode">💻 隱藏代碼區</button>
+    </div>
+  </div>
+
+  <div id="editor-container">
+    <div id="blocklyDiv"></div>
+    <textarea id="codeOutput" readonly data-i18n-placeholder="codePlaceholder" placeholder="這裡將顯示 Arduino C 程式碼..."></textarea>
+  </div>
+
+  <xml id="toolbox" style="display: none">
+    <category name="基本邏輯" data-i18n-name="catLogic" colour="210">
+      <block type="controls_if"></block>
+      <block type="logic_compare"></block>
+    </category>
+    <category name="數學" data-i18n-name="catMath" colour="230">
+      <block type="math_number">
+        <field name="NUM">0</field>
+      </block>
+    </category>
+    <category name="ESP32 硬體" data-i18n-name="catESP32" colour="120">
+      <block type="esp32_pin_mode"></block>
+    </category>
+  </xml>
+
+  <script src="translations.js"></script>
+  <script src="toolbox.js"></script>
+  <script src="custom_blocks.js"></script>
+  <script src="custom_generator.js"></script>
+  <script src="blockly_generator.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
