@@ -4,7 +4,7 @@ function defineCustomBlocks(t) {
   Blockly.defineBlocksWithJsonArray([
     {
       "type": "arduino_setup",
-      "message0": "setup() %1 %2",
+      "message0": t.blockSetupMsg || "setup() %1 %2",
       "args0": [
         { "type": "input_dummy" },
         { "type": "input_statement", "name": "SETUP_BODY" }
@@ -14,7 +14,7 @@ function defineCustomBlocks(t) {
     },
     {
       "type": "arduino_loop",
-      "message0": "loop() %1 %2",
+      "message0": t.blockLoopMsg || "loop() %1 %2",
       "args0": [
         { "type": "input_dummy" },
         { "type": "input_statement", "name": "LOOP_BODY" }

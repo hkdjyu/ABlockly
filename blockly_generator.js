@@ -132,9 +132,20 @@ Blockly.Arduino.forBlock['controls_flow_statements'] = function(block) {
 };
 
 
+// (13) for 迴圈 (controls_for)
+Blockly.Arduino.forBlock['controls_for'] = function(block) {
+  const variable = getBlocklyVariableName(block);
+  const from = Blockly.Arduino.valueToCode(block, 'FROM', Blockly.Arduino.ORDER_ASSIGNMENT) || '0';
+  const to = Blockly.Arduino.valueToCode(block, 'TO', Blockly.Arduino.ORDER_ASSIGNMENT) || '0';
+  const by = Blockly.Arduino.valueToCode(block, 'BY', Blockly.Arduino.ORDER_ASSIGNMENT) || '1';
+  const branch = Blockly.Arduino.statementToCode(block, 'DO');
+
+  return 'for (float ' + variable + ' = ' + from + '; ' + variable + ' <= ' + to + '; ' + variable + ' += ' + by + ') {\n' + branch + '}\n';
+};
+
 // --------------------------- [ 4. 文字區 ] ---------------------------
 
-// (13) 字串常數 (text)
+// (14) 字串常數 (text)
 Blockly.Arduino.forBlock['text'] = function(block) {
   // 將使用者輸入的文字加上雙引號，並處理跳脫字元
   const textValue = block.getFieldValue('TEXT').replace(/\\/g, '\\\\').replace(/"/g, '\\"');

@@ -25,6 +25,8 @@ const translations = {
     arduinoLoop: "Loop %1",
     catLoop: "迴圈",
     catText: "文字",
+    catArrays: "Arrays (陣列)",
+    arraysComingSoon: "陣列功能尚未完成，請先使用此分類入口。",
     catVariables: "變數",
     catFunctions: "函式",
     catVariablesInt: "整數 (int) 變數",
@@ -36,6 +38,7 @@ const translations = {
     renameFloatVar: "✎ 重新命名變數 (浮點數)...",
     deleteFloatVar: "❌ 刪除變數 (浮點數)...",
     catVariablesString: "文字 (String) 變數",
+    catVariablesAll: "全部變數",
     createStringVar: "➕ 建立新變數 (文字)...",
     renameStringVar: "✎ 重新命名變數 (文字)...",
     deleteStringVar: "❌ 刪除變數 (文字)...",
@@ -47,7 +50,9 @@ const translations = {
     blockGetFloatMsg: "浮點數 %1",
     blockDeclareStringMsg: "宣告文字(String) %1 = %2",
     blockSetStringMsg: "設定文字 %1 = %2",
-    blockGetStringMsg: "文字 %1"
+    blockGetStringMsg: "文字 %1",
+    blockSetupMsg: "當啟動時 %1 %2",
+    blockLoopMsg: "重複無限次 %1 %2"
   },
   'en': {
     upload: "📂 Load",
@@ -74,6 +79,8 @@ const translations = {
     arduinoLoop: "Loop %1",
     catLoop: "Loops",
     catText: "Text",
+    catArrays: "Arrays",
+    arraysComingSoon: "Array blocks are not ready yet. This category is reserved for future use.",
     catVariables: "Variables",
     catFunctions: "Functions",
     catVariablesInt: "Integer (int) Variables",
@@ -85,6 +92,7 @@ const translations = {
     renameFloatVar: "✎ Rename Variable (float)...",
     deleteFloatVar: "❌ Delete Variable (float)...",
     catVariablesString: "String (String) Variables",
+    catVariablesAll: "All Variables",
     createStringVar: "➕ Create New Variable (String)...",
     renameStringVar: "✎ Rename Variable (String)...",
     deleteStringVar: "❌ Delete Variable (String)...",
@@ -96,6 +104,8 @@ const translations = {
     blockGetFloatMsg: "Float %1",
     blockDeclareStringMsg: "Declare string (String) %1 = %2",
     blockSetStringMsg: "Set string %1 = %2",
-    blockGetStringMsg: "String %1"
+    blockGetStringMsg: "String %1",
+    blockSetupMsg: "on start %1 %2",
+    blockLoopMsg: "forever %1 %2"
   }
 };

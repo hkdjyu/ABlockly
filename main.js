@@ -2,6 +2,207 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
+  // 追蹤會「產生變數」的積木，讓刪除該積木時可以清掉對應變數。
+  let producedVarsByBlock = new Map();
+  let isAutoCleaningVariables = false;
+
+  function isVariableProducerBlock(block) {
+    return block && (
+      block.type === 'controls_for' ||
+      block.type === 'controls_forEach' ||
+      block.type === 'procedures_defnoreturn' ||
+      block.type === 'procedures_defreturn'
+    );
+  }
+
+  function getProducedVarIdsFromBlock(block) {
+    const ids = new Set();
+    if (!block) return ids;
+
+    if (block.type === 'controls_for' || block.type === 'controls_forEach') {
+      const varField = block.getField('VAR');
+      const variableModel = varField && varField.getVariable ? varField.getVariable() : null;
+      if (variableModel) ids.add(variableModel.getId());
+    }
+
+    if (block.type === 'procedures_defnoreturn' || block.type === 'procedures_defreturn') {
+      const argModels = Array.isArray(block.argumentVarModels_) ? block.argumentVarModels_ : [];
+      argModels.forEach(model => {
+        if (model && model.getId) ids.add(model.getId());
+      });
+    }
+
+    return ids;
+  }
+
+  function collectProducedVarsMap(workspace) {
+    const map = new Map();
+    workspace.getAllBlocks(false).forEach(block => {
+      if (!isVariableProducerBlock(block)) return;
+      const ids = getProducedVarIdsFromBlock(block);
+      if (ids.size > 0) {
+        map.set(block.id, ids);
+      }
+    });
+    return map;
+  }
+
+  function shouldRefreshToolboxForBlock(block) {
+    return !!block && (
+      isVariableProducerBlock(block) ||
+      block.type === 'procedures_defnoreturn' ||
+      block.type === 'procedures_defreturn'
+    );
+  }
+
+  function findBlocksReferencingVariableId(workspace, variableId) {
+    const refs = [];
+    workspace.getAllBlocks(false).forEach(block => {
+      let hasReference = false;
+      block.inputList.forEach(input => {
+        input.fieldRow.forEach(field => {
+          if (hasReference) return;
+          if (field && field.getVariable) {
+            const model = field.getVariable();
+            if (model && model.getId && model.getId() === variableId) {
+              hasReference = true;
+            }
+          }
+        });
+      });
+      if (hasReference) refs.push(block);
+    });
+    return refs;
+  }
+
+  function deleteVariableModel(workspace, variableModel) {
+    if (!workspace || !variableModel) return;
+
+    const variableMap = typeof workspace.getVariableMap === 'function' ? workspace.getVariableMap() : null;
+
+    if (variableMap && typeof variableMap.deleteVariableById === 'function') {
+      variableMap.deleteVariableById(variableModel.getId());
+      return;
+    }
+
+    if (variableMap && typeof variableMap.deleteVariable === 'function') {
+      variableMap.deleteVariable(variableModel);
+      return;
+    }
+
+    if (typeof variableModel.delete === 'function') {
+      variableModel.delete();
+      return;
+    }
+
+    if (typeof Blockly.Variables.deleteVariable === 'function') {
+      Blockly.Variables.deleteVariable(workspace, variableModel);
+      return;
+    }
+
+    if (typeof workspace.deleteVariableById === 'function') {
+      workspace.deleteVariableById(variableModel.getId());
+    }
+  }
+
+  function getDeletedProcedureParameterIdsFromEvent(event) {
+    const ids = new Set();
+    const oldXml = event && event.oldXml;
+    if (!oldXml || !oldXml.getAttribute) return ids;
+
+    const blockType = oldXml.getAttribute('type');
+    if (blockType !== 'procedures_defnoreturn' && blockType !== 'procedures_defreturn') {
+      return ids;
+    }
+
+    const argNodes = typeof oldXml.getElementsByTagName === 'function'
+      ? oldXml.getElementsByTagName('arg')
+      : [];
+
+    for (let index = 0; index < argNodes.length; index++) {
+      const argNode = argNodes[index];
+      const varId = argNode.getAttribute('varid') || argNode.getAttribute('varId');
+      if (varId) ids.add(varId);
+    }
+
+    return ids;
+  }
+
+  function getDeletedControlsForVariableIdsFromEvent(event) {
+    const ids = new Set();
+    const oldXml = event && event.oldXml;
+    if (!oldXml || !oldXml.getAttribute) return ids;
+
+    const blockType = oldXml.getAttribute('type');
+    if (blockType !== 'controls_for' && blockType !== 'controls_forEach') {
+      return ids;
+    }
+
+    const fields = typeof oldXml.getElementsByTagName === 'function'
+      ? oldXml.getElementsByTagName('field')
+      : [];
+
+    for (let index = 0; index < fields.length; index++) {
+      const fieldNode = fields[index];
+      if (fieldNode.getAttribute('name') !== 'VAR') continue;
+
+      const varId = fieldNode.getAttribute('id') || fieldNode.getAttribute('varid') || fieldNode.getAttribute('varId');
+      if (varId) ids.add(varId);
+    }
+
+    return ids;
+  }
+
+  function cleanupVariablesFromDeletedProducerBlocks() {
+    const currentMap = collectProducedVarsMap(workspace);
+    const deletedProducerBlockIds = [];
+
+    producedVarsByBlock.forEach((_, blockId) => {
+      if (!currentMap.has(blockId)) {
+        deletedProducerBlockIds.push(blockId);
+      }
+    });
+
+    if (deletedProducerBlockIds.length === 0) {
+      producedVarsByBlock = currentMap;
+      return;
+    }
+
+    isAutoCleaningVariables = true;
+    try {
+      deletedProducerBlockIds.forEach(blockId => {
+        const varIds = producedVarsByBlock.get(blockId);
+        if (!varIds) return;
+
+        varIds.forEach(varId => {
+          const variableModel = workspace.getVariableById(varId) ||
+            (workspace.getAllVariables ? workspace.getAllVariables().find(variable => variable && variable.getId && variable.getId() === varId) : null);
+          if (!variableModel) return;
+
+          const referencingBlocks = findBlocksReferencingVariableId(workspace, varId);
+          if (referencingBlocks.length > 0) {
+            const confirmDelete = window.confirm(
+              `變數「${variableModel.name}」仍被 ${referencingBlocks.length} 個積木使用。\n` +
+              `是否仍要刪除此變數並一併刪除相關積木？`
+            );
+            if (!confirmDelete) return;
+
+            referencingBlocks.forEach(refBlock => {
+              if (refBlock && !refBlock.isDisposed()) {
+                refBlock.dispose(true);
+              }
+            });
+          }
+
+          deleteVariableModel(workspace, variableModel);
+        });
+      });
+    } finally {
+      isAutoCleaningVariables = false;
+      producedVarsByBlock = collectProducedVarsMap(workspace);
+    }
+  }
+
   // 1. 保存當前工作區狀態
   function saveWorkspaceState() {
     const state = Blockly.serialization.workspaces.save(workspace);
@@ -102,6 +303,9 @@ document.addEventListener("DOMContentLoaded", function () {
       localStorage.removeItem('blockly_state');
   }
 
+  workspace.updateToolbox(getToolbox(t, workspace));
+  producedVarsByBlock = collectProducedVarsMap(workspace);
+
   // (2) 確保視窗或設備旋轉時，積木區能自適應大小
   window.addEventListener('resize', function() {
     Blockly.svgResize(workspace);
@@ -134,6 +338,8 @@ document.addEventListener("DOMContentLoaded", function () {
         // 清空當前工作區並載入新狀態
         workspace.clear();
         Blockly.serialization.workspaces.load(state, workspace);
+        workspace.updateToolbox(getToolbox(t, workspace));
+        producedVarsByBlock = collectProducedVarsMap(workspace);
       } catch (err) {
         alert(t.jsonUploadError + err.message);
       }
@@ -251,6 +457,50 @@ document.addEventListener("DOMContentLoaded", function () {
         
         // 呼叫 updateToolbox，並將 workspace 傳進去檢查變數狀態
         workspace.updateToolbox(getToolbox(t, workspace));
+      producedVarsByBlock = collectProducedVarsMap(workspace);
+    }
+
+    if (!isAutoCleaningVariables && event.type === Blockly.Events.BLOCK_DELETE) {
+      const deletedLocalIds = new Set([
+        ...getDeletedProcedureParameterIdsFromEvent(event),
+        ...getDeletedControlsForVariableIdsFromEvent(event)
+      ]);
+
+      deletedLocalIds.forEach(varId => {
+        const variableModel = workspace.getVariableById(varId) ||
+          (workspace.getAllVariables ? workspace.getAllVariables().find(variable => variable && variable.getId && variable.getId() === varId) : null);
+        if (!variableModel) return;
+
+        const referencingBlocks = findBlocksReferencingVariableId(workspace, varId);
+        if (referencingBlocks.length > 0) {
+          const confirmDelete = window.confirm(
+            `變數「${variableModel.name}」仍被 ${referencingBlocks.length} 個積木使用。\n` +
+            `是否仍要刪除此變數並一併刪除相關積木？`
+          );
+          if (!confirmDelete) return;
+
+          referencingBlocks.forEach(refBlock => {
+            if (refBlock && !refBlock.isDisposed()) {
+              refBlock.dispose(true);
+            }
+          });
+        }
+
+        deleteVariableModel(workspace, variableModel);
+      });
+
+      cleanupVariablesFromDeletedProducerBlocks();
+    }
+
+    if (!isAutoCleaningVariables &&
+        (event.type === Blockly.Events.BLOCK_CREATE ||
+         event.type === Blockly.Events.BLOCK_CHANGE ||
+         event.type === Blockly.Events.BLOCK_MOVE)) {
+      const changedBlock = event.blockId ? workspace.getBlockById(event.blockId) : null;
+      if (shouldRefreshToolboxForBlock(changedBlock)) {
+        workspace.updateToolbox(getToolbox(t, workspace));
+      }
+      producedVarsByBlock = collectProducedVarsMap(workspace);
     }
 
     if (event.type === Blockly.Events.BLOCK_CREATE) {

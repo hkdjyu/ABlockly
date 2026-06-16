@@ -23,6 +23,39 @@ Blockly.Arduino.ORDER_NONE = 99;
 
 Blockly.Arduino.init = function(workspace) {};
 
+function getLocalVariableIds(workspace) {
+  const localIds = new Set();
+  if (!workspace || !workspace.getAllBlocks) return localIds;
+
+  workspace.getAllBlocks(false).forEach(function(block) {
+    if (block.type === 'controls_for' || block.type === 'controls_forEach') {
+      const variableModel = typeof block.getField === 'function' && block.getField('VAR') && block.getField('VAR').getVariable
+        ? block.getField('VAR').getVariable()
+        : null;
+      if (variableModel && typeof variableModel.getId === 'function') {
+        localIds.add(variableModel.getId());
+      }
+      return;
+    }
+
+    if (block.type !== 'procedures_defnoreturn' && block.type !== 'procedures_defreturn') {
+      return;
+    }
+
+    const parameterModels = typeof block.getVarModels === 'function'
+      ? block.getVarModels()
+      : (Array.isArray(block.argumentVarModels_) ? block.argumentVarModels_ : []);
+
+    parameterModels.forEach(function(parameterModel) {
+      if (parameterModel && typeof parameterModel.getId === 'function') {
+        localIds.add(parameterModel.getId());
+      }
+    });
+  });
+
+  return localIds;
+}
+
 Blockly.Arduino.finish = function(code) {
   const workspace = Blockly.getMainWorkspace();
   if (!workspace) return code;
@@ -30,7 +63,10 @@ Blockly.Arduino.finish = function(code) {
   // ==========================================
   // [新增] 1. 掃描並宣告所有全域變數
   // ==========================================
-  const allVariables = workspace.getAllVariables();
+  const parameterVariableIds = getLocalVariableIds(workspace);
+  const allVariables = workspace.getAllVariables().filter(function(variable) {
+    return !parameterVariableIds.has(variable.getId());
+  });
   let globalVarCode = '';
   
   allVariables.forEach(function(variable) {

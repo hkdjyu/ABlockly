@@ -7,10 +7,42 @@ function getToolbox(t, workspace = null) {
   const intVariables = workspace ? workspace.getVariablesOfType('int') : [];
   const floatVariables = workspace ? workspace.getVariablesOfType('float') : [];
   const stringVariables = workspace ? workspace.getVariablesOfType('String') : [];
+  const procedureVariables = [];
+  if (workspace && workspace.getAllBlocks) {
+    workspace.getAllBlocks(false).forEach(block => {
+      if (block.type !== 'procedures_defnoreturn' && block.type !== 'procedures_defreturn') {
+        return;
+      }
+
+      const parameterModels = typeof block.getVarModels === 'function'
+        ? block.getVarModels()
+        : (Array.isArray(block.argumentVarModels_) ? block.argumentVarModels_ : []);
+
+      parameterModels.forEach(parameterModel => {
+        if (parameterModel) {
+          procedureVariables.push(parameterModel);
+        }
+      });
+    });
+  }
+
+  const allVariables = workspace
+    ? [...workspace.getVariableMap().getAllVariables(), ...procedureVariables]
+    : [];
+  const uniqueVariables = [];
+  const seenVariableIds = new Set();
+  allVariables.forEach(variable => {
+    if (!variable || !variable.getId) return;
+    if (seenVariableIds.has(variable.getId())) return;
+    seenVariableIds.add(variable.getId());
+    uniqueVariables.push(variable);
+  });
+  const otherVariables = uniqueVariables.filter(v => !['int', 'float', 'String'].includes(v.type));
 
   const hasInt = intVariables.length > 0;
   const hasFloat = floatVariables.length > 0;
   const hasString = stringVariables.length > 0;
+  const hasOther = otherVariables.length > 0;
 
   function createVariableField(variableModel) {
     return variableModel ? { "VAR": { "name": variableModel.name, "type": variableModel.type } } : undefined;
@@ -56,6 +88,22 @@ function getToolbox(t, workspace = null) {
     variableContents.push({ "kind": "block", "type": "var_get_string", "fields": stringVariableField });
   }
 
+  // --- 全部變數 (其他型別) 區塊 ---
+  variableContents.push({ "kind": "label", "text": t.catVariablesAll || "-- 全部變數 --" });
+  if (hasOther) {
+    const otherVariableField = createVariableField(otherVariables[otherVariables.length - 1]);
+    variableContents.push({ "kind": "block", "type": "variables_set", "fields": otherVariableField });
+
+    const sortedOtherVariables = [...otherVariables].sort((a, b) => a.name.localeCompare(b.name));
+    sortedOtherVariables.forEach(variableModel => {
+      variableContents.push({
+        "kind": "block",
+        "type": "variables_get",
+        "fields": createVariableField(variableModel)
+      });
+    });
+  }
+
   return {
     "kind": "categoryToolbox",
     "contents": [
@@ -88,6 +136,7 @@ function getToolbox(t, workspace = null) {
         "contents": [
           { "kind": "block", "type": "controls_repeat_ext", "inputs": { "TIMES": { "shadow": { "type": "math_number", "fields": { "NUM": 10 } } } } },
           { "kind": "block", "type": "controls_whileUntil" },
+          { "kind": "block", "type": "controls_for" },
           { "kind": "block", "type": "controls_flow_statements" }
         ]
       },
@@ -109,6 +158,14 @@ function getToolbox(t, workspace = null) {
           { "kind": "block", "type": "text", "fields": { "TEXT": "Hello ESP32" } },
           { "kind": "block", "type": "text_join" },
           { "kind": "block", "type": "text_length" }
+        ]
+      },
+      {
+        "kind": "category",
+        "name": t.catArrays || "Arrays",
+        "colour": "260",
+        "contents": [
+          { "kind": "label", "text": t.arraysComingSoon || "陣列功能尚未完成，請先使用此分類入口。" }
         ]
       },
       {
