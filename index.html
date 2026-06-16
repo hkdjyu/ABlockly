@@ -1,3 +1,4 @@
+<!-- index.html -->
 <!DOCTYPE html>
 <html>
 <head>
@@ -5,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ABlockly</title>
 
-<script src="blockly/blockly_compressed.js"></script>
+  <script src="blockly/blockly_compressed.js"></script>
   <script src="blockly/blocks_compressed.js"></script>
   
   <script>
@@ -15,11 +16,7 @@
   </script>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
   <link rel="stylesheet" href="style.css">
-  <script src="custom_blocks.js"></script>
-  <script src="custom_generator.js"></script>
-  <script src="blockly_generator.js"></script>
 </head>
 <body>
 
@@ -43,26 +40,13 @@
     <textarea id="codeOutput" readonly data-i18n-placeholder="codePlaceholder" placeholder="這裡將顯示 Arduino C 程式碼..."></textarea>
   </div>
 
-  <xml id="toolbox" style="display: none">
-    <category name="基本邏輯" data-i18n-name="catLogic" colour="210">
-      <block type="controls_if"></block>
-      <block type="logic_compare"></block>
-    </category>
-    <category name="數學" data-i18n-name="catMath" colour="230">
-      <block type="math_number">
-        <field name="NUM">0</field>
-      </block>
-    </category>
-    <category name="ESP32 硬體" data-i18n-name="catESP32" colour="120">
-      <block type="esp32_pin_mode"></block>
-    </category>
-  </xml>
-
+  <!-- 正確的載入順序，確保 variable_manager 在 main 之前 -->
   <script src="translations.js"></script>
   <script src="toolbox.js"></script>
   <script src="custom_blocks.js"></script>
   <script src="custom_generator.js"></script>
   <script src="blockly_generator.js"></script>
+  <script src="variable_manager.js"></script> 
   <script src="main.js"></script>
 </body>
 </html>

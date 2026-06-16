@@ -1,20 +1,73 @@
 // toolbox.js
 
-function getToolbox(t) {
+// 新增 workspace 參數來偵測目前的變數狀態
+function getToolbox(t, workspace = null) {
+  
+  // 檢查目前工作區是否有對應型別的變數
+  const intVariables = workspace ? workspace.getVariablesOfType('int') : [];
+  const floatVariables = workspace ? workspace.getVariablesOfType('float') : [];
+  const stringVariables = workspace ? workspace.getVariablesOfType('String') : [];
+
+  const hasInt = intVariables.length > 0;
+  const hasFloat = floatVariables.length > 0;
+  const hasString = stringVariables.length > 0;
+
+  function createVariableField(variableModel) {
+    return variableModel ? { "VAR": { "name": variableModel.name, "type": variableModel.type } } : undefined;
+  }
+
+  const intVariableField = createVariableField(intVariables[intVariables.length - 1]);
+  const floatVariableField = createVariableField(floatVariables[floatVariables.length - 1]);
+  const stringVariableField = createVariableField(stringVariables[stringVariables.length - 1]);
+
+  // 動態組合變數分類的內容
+  const variableContents = [];
+
+  // --- 整數 (int) 區塊 ---
+  variableContents.push({ "kind": "label", "text": t.catVariablesInt || "-- 整數 (int) --" });
+  variableContents.push({ "kind": "button", "text": t.createIntVar || "➕ 建立新變數 (整數)...", "callbackKey": "CREATE_INT_VAR" });
+  if (hasInt) {
+    variableContents.push({ "kind": "button", "text": t.renameIntVar || "✎ 重新命名變數 (整數)...", "callbackKey": "RENAME_INT_VAR" });
+    variableContents.push({ "kind": "button", "text": t.deleteIntVar || "❌ 刪除變數 (整數)...", "callbackKey": "DELETE_INT_VAR" }); 
+    variableContents.push({ "kind": "block", "type": "var_declare_int", "fields": intVariableField, "inputs": { "VALUE": { "shadow": { "type": "math_number", "fields": { "NUM": 0 } } } } });
+    variableContents.push({ "kind": "block", "type": "var_set_int", "fields": intVariableField });
+    variableContents.push({ "kind": "block", "type": "var_get_int", "fields": intVariableField });
+  }
+
+  // --- 浮點數 (float) 區塊 ---
+  variableContents.push({ "kind": "label", "text": t.catVariablesFloat || "-- 浮點數 (float) --" });
+  variableContents.push({ "kind": "button", "text": t.createFloatVar || "➕ 建立新變數 (浮點數)...", "callbackKey": "CREATE_FLOAT_VAR" });
+  if (hasFloat) {
+    variableContents.push({ "kind": "button", "text": t.renameFloatVar || "✎ 重新命名變數 (浮點數)...", "callbackKey": "RENAME_FLOAT_VAR" });
+    variableContents.push({ "kind": "button", "text": t.deleteFloatVar || "❌ 刪除變數 (浮點數)...", "callbackKey": "DELETE_FLOAT_VAR" });
+    variableContents.push({ "kind": "block", "type": "var_declare_float", "fields": floatVariableField, "inputs": { "VALUE": { "shadow": { "type": "math_number", "fields": { "NUM": 0.0 } } } } });
+    variableContents.push({ "kind": "block", "type": "var_set_float", "fields": floatVariableField });
+    variableContents.push({ "kind": "block", "type": "var_get_float", "fields": floatVariableField });
+  }
+
+  // --- 文字 (String) 區塊 ---
+  variableContents.push({ "kind": "label", "text": t.catVariablesString || "-- 文字 (String) --" });
+  variableContents.push({ "kind": "button", "text": t.createStringVar || "➕ 建立新變數 (文字)...", "callbackKey": "CREATE_STRING_VAR" });
+  if (hasString) {
+    variableContents.push({ "kind": "button", "text": t.renameStringVar || "✎ 重新命名變數 (文字)...", "callbackKey": "RENAME_STRING_VAR" });
+    variableContents.push({ "kind": "button", "text": t.deleteStringVar || "❌ 刪除變數 (文字)...", "callbackKey": "DELETE_STRING_VAR" });
+    variableContents.push({ "kind": "block", "type": "var_declare_string", "fields": stringVariableField, "inputs": { "VALUE": { "shadow": { "type": "text", "fields": { "TEXT": "" } } } } });
+    variableContents.push({ "kind": "block", "type": "var_set_string", "fields": stringVariableField });
+    variableContents.push({ "kind": "block", "type": "var_get_string", "fields": stringVariableField });
+  }
+
   return {
     "kind": "categoryToolbox",
     "contents": [
-      // Arduino基礎
       {
         "kind": "category",
-        "name": t.catArduino,
+        "name": t.catArduino || "Arduino 核心",
         "colour": "20",
         "contents": [
           { "kind": "block", "type": "arduino_setup" },
           { "kind": "block", "type": "arduino_loop" }
         ]
       },
-      // 基本邏輯分類
       {
         "kind": "category",
         "name": t.catLogic,
@@ -22,26 +75,55 @@ function getToolbox(t) {
         "contents": [
           { "kind": "block", "type": "controls_if" },
           { "kind": "block", "type": "logic_compare" },
-          { "kind": "block", "type": "logic_operation" }, // 新增：AND / OR
-          { "kind": "block", "type": "logic_negate" },    // 新增：邏輯非
-          { "kind": "block", "type": "logic_boolean" },   // 新增：True / False
-          { "kind": "block", "type": "logic_null" }       // 可選：Null 常數
+          { "kind": "block", "type": "logic_operation" },
+          { "kind": "block", "type": "logic_negate" },
+          { "kind": "block", "type": "logic_boolean" },
+          { "kind": "block", "type": "logic_null" }
         ]
       },
-      // 數學分類
+      {
+        "kind": "category",
+        "name": t.catLoop || "迴圈",
+        "colour": "120",
+        "contents": [
+          { "kind": "block", "type": "controls_repeat_ext", "inputs": { "TIMES": { "shadow": { "type": "math_number", "fields": { "NUM": 10 } } } } },
+          { "kind": "block", "type": "controls_whileUntil" },
+          { "kind": "block", "type": "controls_flow_statements" }
+        ]
+      },
       {
         "kind": "category",
         "name": t.catMath,
         "colour": "230",
         "contents": [
-          {
-            "kind": "block",
-            "type": "math_number",
-            "fields": { "NUM": 0 }
-          }
+          { "kind": "block", "type": "math_number", "fields": { "NUM": 0 } },
+          { "kind": "block", "type": "math_arithmetic", "inputs": { "A": { "shadow": { "type": "math_number", "fields": { "NUM": 1 } } }, "B": { "shadow": { "type": "math_number", "fields": { "NUM": 1 } } } } },
+          { "kind": "block", "type": "math_modulo", "inputs": { "DIVIDEND": { "shadow": { "type": "math_number", "fields": { "NUM": 64 } } }, "DIVISOR": { "shadow": { "type": "math_number", "fields": { "NUM": 10 } } } } }
         ]
       },
-      // ESP32 硬體分類
+      {
+        "kind": "category",
+        "name": t.catText || "文字",
+        "colour": "160",
+        "contents": [
+          { "kind": "block", "type": "text", "fields": { "TEXT": "Hello ESP32" } },
+          { "kind": "block", "type": "text_join" },
+          { "kind": "block", "type": "text_length" }
+        ]
+      },
+      {
+        "kind": "category",
+        "name": t.catVariables || "變數",
+        "colour": "330",
+        // 使用我們上方動態產生的內容
+        "contents": variableContents 
+      },
+      {
+        "kind": "category",
+        "name": t.catFunctions || "函式",
+        "custom": "PROCEDURE",
+        "colour": "290"
+      },
       {
         "kind": "category",
         "name": t.catESP32,

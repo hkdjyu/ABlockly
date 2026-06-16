@@ -1,3 +1,5 @@
+// main.js
+
 document.addEventListener("DOMContentLoaded", function () {
 
   // 1. 保存當前工作區狀態
@@ -24,40 +26,74 @@ document.addEventListener("DOMContentLoaded", function () {
   // UI 語系翻譯邏輯 (字典已獨立至 translations.js)
   // ==========================================================
   
-  // 取得當前網址上的語言設定，預設為繁體中文
   const currentLang = new URLSearchParams(window.location.search).get('lang') || 'zh-hant';
-  // 這裡可以直接使用 translations 變數，因為它已經在 translations.js 中被宣告為全域變數了
   const t = translations[currentLang]; 
 
-  // 自動替換所有帶有翻譯記號的文字
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    const key = el.getAttribute('data-i18n');
-    if (t[key]) el.innerText = t[key];
-  });
-  
-  // 自動替換提示文字 (Placeholder)
-  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-    const key = el.getAttribute('data-i18n-placeholder');
-    if (t[key]) el.placeholder = t[key];
-  });
+  // // 取得當前網址上的語言設定，預設為繁體中文
+  // const currentLang = new URLSearchParams(window.location.search).get('lang') || 'zh-hant';
+  // // 這裡可以直接使用 translations 變數，因為它已經在 translations.js 中被宣告為全域變數了
+  // const t = translations[currentLang]; 
 
-  // 自動替換工具箱分類名稱 (屬性替換)
-  document.querySelectorAll('category[data-i18n-name]').forEach(el => {
-    const key = el.getAttribute('data-i18n-name');
-    if (t[key]) el.setAttribute('name', t[key]);
-  });
+  // // 自動替換所有帶有翻譯記號的文字
+  // document.querySelectorAll('[data-i18n]').forEach(el => {
+  //   const key = el.getAttribute('data-i18n');
+  //   if (t[key]) el.innerText = t[key];
+  // });
+  
+  // // 自動替換提示文字 (Placeholder)
+  // document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+  //   const key = el.getAttribute('data-i18n-placeholder');
+  //   if (t[key]) el.placeholder = t[key];
+  // });
+
+  // // 自動替換工具箱分類名稱 (屬性替換)
+  // document.querySelectorAll('category[data-i18n-name]').forEach(el => {
+  //   const key = el.getAttribute('data-i18n-name');
+  //   if (t[key]) el.setAttribute('name', t[key]);
+  // });
   
   defineCustomBlocks(t);
 
   // ==========================================================
   // 初始化 Blockly 工作區
   // ==========================================================
+  // var workspace = Blockly.inject('blocklyDiv', {
+  //   toolbox: getToolbox(t), // <--- 改成呼叫函數，並傳入當前字典
+  //   renderer: 'zelos',  // <--- 加上這行，切換為 Scratch 風格渲染器
+  //   grid: {
+  //     spacing: 20,
+  //     length: 3,
+  //     colour: '#ccc',
+  //     snap: true
+  //   },
+  //   scrollbars: true,
+  //   trashcan: true,
+  //   zoom: { controls: true, wheel: true, startScale: 1.0 }
+  // });
+  
   var workspace = Blockly.inject('blocklyDiv', {
-    toolbox: getToolbox(t), // <--- 改成呼叫函數，並傳入當前字典
+    toolbox: getToolbox(t),
+    renderer: 'zelos',
+    grid: { spacing: 20, length: 3, colour: '#ccc', snap: true },
     scrollbars: true,
     trashcan: true,
     zoom: { controls: true, wheel: true, startScale: 1.0 }
   });
+
+  workspace.registerButtonCallback('CREATE_INT_VAR', function(button) {
+    Blockly.Variables.createVariableButtonHandler(button.getTargetWorkspace(), null, 'int');
+  });
+
+  workspace.registerButtonCallback('CREATE_FLOAT_VAR', function(button) {
+    Blockly.Variables.createVariableButtonHandler(button.getTargetWorkspace(), null, 'float');
+  });
+
+  workspace.registerButtonCallback('CREATE_STRING_VAR', function(button) {
+    Blockly.Variables.createVariableButtonHandler(button.getTargetWorkspace(), null, 'String');
+  });
+
+  registerVariableCallbacks(workspace);
+
   // 載入積木
   const savedState = localStorage.getItem('blockly_state');
   if (savedState) {
@@ -205,6 +241,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // 作用：確保工作區中只能有一個 setup() 和 loop() 方塊
   workspace.addChangeListener(function(event) {
+
+    // ==========================================
+    // [新增] 當變數被建立、刪除或重新命名時，即時更新工具箱
+    // ==========================================
+    if (event.type === Blockly.Events.VAR_CREATE ||
+        event.type === Blockly.Events.VAR_DELETE ||
+        event.type === Blockly.Events.VAR_RENAME) {
+        
+        // 呼叫 updateToolbox，並將 workspace 傳進去檢查變數狀態
+        workspace.updateToolbox(getToolbox(t, workspace));
+    }
+
     if (event.type === Blockly.Events.BLOCK_CREATE) {
       const newBlock = workspace.getBlockById(event.blockId);
       if (newBlock.type === 'arduino_setup' || newBlock.type === 'arduino_loop') {

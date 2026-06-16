@@ -27,43 +27,62 @@ Blockly.Arduino.finish = function(code) {
   const workspace = Blockly.getMainWorkspace();
   if (!workspace) return code;
 
+  // ==========================================
+  // [新增] 1. 掃描並宣告所有全域變數
+  // ==========================================
+  const allVariables = workspace.getAllVariables();
+  let globalVarCode = '';
+  
+  allVariables.forEach(function(variable) {
+    // 取得我們在 toolbox 建立時指定的型別 (int, float, String)
+    const type = variable.type || 'int'; 
+    // 與各個變數積木共用同一套名稱轉換規則，避免中文名稱前後不一致。
+    const safeName = typeof getSafeVarName === 'function'
+      ? getSafeVarName(variable.name)
+      : variable.name.replace(/[^a-zA-Z0-9_]/g, '_');
+    
+    // 生成宣告代碼，例如：int myVar;
+    globalVarCode += type + ' ' + safeName + ';\n';
+  });
 
-  // 在 finish 階段，將所有的 setup() 和 loop() 方塊分別提取出來，組合成完整的 C 程式碼
+  if (globalVarCode !== '') {
+    globalVarCode += '\n'; // 加一個空行讓版面好看
+  }
+
+  // ==========================================
+  // 2. 處理自訂函式、Setup 與 Loop
+  // ==========================================
   const allBlocks = workspace.getTopBlocks(false);
+  let procedureCode = '';
   let setupCode = '';
   let loopCode = '';
 
   allBlocks.forEach(function(block) {
-    if (block.type === 'arduino_setup') {
-      if (setupCode !== '') {
-        console.warn('偵測到多個 setup() 方塊，將只使用第一個');
-      } else {
-        setupCode = Blockly.Arduino.blockToCode(block);
-      }
+    if (block.type === 'procedures_defnoreturn' || block.type === 'procedures_defreturn') {
+      procedureCode += Blockly.Arduino.blockToCode(block) + '\n';
+    } else if (block.type === 'arduino_setup') {
+      setupCode = Blockly.Arduino.blockToCode(block);
     } else if (block.type === 'arduino_loop') {
-      if (loopCode !== '') {
-        console.warn('偵測到多個 loop() 方塊，將只使用第一個');
-      } else {
-        loopCode = Blockly.Arduino.blockToCode(block);
-      }
+      loopCode = Blockly.Arduino.blockToCode(block);
     }
   });
 
-  const remainingCode = code.replace(setupCode, '').replace(loopCode, '').trim();
+  if (procedureCode !== '') {
+    procedureCode += '\n';
+  }
 
-  return remainingCode + '\n\n' + setupCode + '\n' + loopCode + '\n';
+  // ==========================================
+  // 3. 最終組裝：變數宣告 -> 自訂函式 -> Setup -> Loop
+  // ==========================================
+  return globalVarCode + procedureCode + setupCode + '\n' + loopCode;
 };
 
 Blockly.Arduino.scrub_ = function(block, code, opt_thisOnly) {
-  // 如果是容器積木，直接返回 code，不再繼續遍歷
   if (block.type === 'arduino_setup' || block.type === 'arduino_loop') {
     return code;
   }
-  
-  // 安全存取：確保 block 和 nextConnection 存在
   const nextBlock = (block.nextConnection && block.nextConnection.targetBlock()) ? block.nextConnection.targetBlock() : null;
   const nextCode = (opt_thisOnly || !nextBlock) ? '' : Blockly.Arduino.blockToCode(nextBlock);
-  
   return code + nextCode;
 };
 

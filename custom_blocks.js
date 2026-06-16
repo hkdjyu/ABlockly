@@ -1,62 +1,137 @@
 // custom_blocks.js
 
-// 將積木定義包裝成函數，接收翻譯字典 (t)
 function defineCustomBlocks(t) {
   Blockly.defineBlocksWithJsonArray([
-    // 基礎 Setup 函式積木
     {
       "type": "arduino_setup",
-      "tooltip": "",
-      "helpUrl": "",
-      "message0": t.arduinoSetup, // 使用字典裡的訊息
+      "message0": "setup() %1 %2",
       "args0": [
-        {
-          "type": "input_statement",
-          "name": "SETUP_BODY"
-        }
+        { "type": "input_dummy" },
+        { "type": "input_statement", "name": "SETUP_BODY" }
       ],
-      "colour": 20
+      "colour": 230,
+      "tooltip": "初始化設置，僅在啟動時執行一次"
     },
-    // 基礎 Loop 函式積木
     {
       "type": "arduino_loop",
-      "tooltip": "",
-      "helpUrl": "",
-      "message0": t.arduinoLoop, // 使用字典裡的訊息
+      "message0": "loop() %1 %2",
       "args0": [
-        {
-          "type": "input_statement",
-          "name": "LOOP_BODY"
-        }
+        { "type": "input_dummy" },
+        { "type": "input_statement", "name": "LOOP_BODY" }
       ],
-      "colour": 20
+      "colour": 230,
+      "tooltip": "主迴圈，不斷重複執行"
     },
-
-    // ESP32 設定腳位模式積木
     {
       "type": "esp32_pin_mode", 
-      "message0": t.blockPinModeMsg, // 使用字典裡的訊息 (包含 %1 和 %2)
+      "message0": t.blockPinModeMsg || "設定腳位 %1 為 %2",
       "args0": [
-        {
-          "type": "field_dropdown", 
-          "name": "PIN",
-          "options": [
-            ["2", "2"], ["4", "4"], ["5", "5"], ["12", "12"], ["13", "13"], ["14", "14"]
-          ]
-        },
-        {
-          "type": "field_dropdown", 
-          "name": "MODE",
-          "options": [
-            [t.blockPinModeOut, "OUTPUT"], // 下拉選單顯示文字使用字典
-            [t.blockPinModeIn, "INPUT"]    // 下拉選單顯示文字使用字典
-          ]
-        }
+        { "type": "field_dropdown", "name": "PIN", "options": [["2", "2"], ["4", "4"], ["5", "5"]] },
+        { "type": "field_dropdown", "name": "MODE", "options": [["OUTPUT", "OUTPUT"], ["INPUT", "INPUT"]] }
       ],
       "previousStatement": null, 
       "nextStatement": null,     
-      "colour": 120,             
-      "tooltip": t.blockPinModeTooltip // 提示文字使用字典
+      "colour": 120
+    },
+
+    // ========================================================
+    // 專屬強型別變數積木
+    // 加入變數型別約束，確保欄位不會抓到錯誤的變數名稱
+    // ========================================================
+    {
+      "type": "var_declare_int",
+      "message0": t.blockDeclareIntMsg || "宣告整數(int) %1 = %2",
+      "args0": [
+        { "type": "field_variable", "name": "VAR", "variableTypes": ["int"], "defaultType": "int" },
+        { "type": "input_value", "name": "VALUE", "check": "Number" }
+      ],
+      "previousStatement": null,
+      "nextStatement": null,
+      "colour": 330
+    },
+    {
+      "type": "var_set_int",
+      "message0": t.blockSetIntMsg || "設定整數 %1 = %2",
+      "args0": [
+        { "type": "field_variable", "name": "VAR", "variableTypes": ["int"], "defaultType": "int" },
+        { "type": "input_value", "name": "VALUE", "check": "Number" }
+      ],
+      "previousStatement": null,
+      "nextStatement": null,
+      "colour": 330
+    },
+    {
+      "type": "var_get_int",
+      "message0": t.blockGetIntMsg || "整數 %1",
+      "args0": [
+        { "type": "field_variable", "name": "VAR", "variableTypes": ["int"], "defaultType": "int" }
+      ],
+      "output": "Number",
+      "colour": 330
+    },
+
+    {
+      "type": "var_declare_float",
+      "message0": t.blockDeclareFloatMsg || "宣告浮點數(float) %1 = %2",
+      "args0": [
+        { "type": "field_variable", "name": "VAR", "variableTypes": ["float"], "defaultType": "float" },
+        { "type": "input_value", "name": "VALUE", "check": "Number" }
+      ],
+      "previousStatement": null,
+      "nextStatement": null,
+      "colour": 260
+    },
+    {
+      "type": "var_set_float",
+      "message0": t.blockSetFloatMsg || "設定浮點數 %1 = %2",
+      "args0": [
+        { "type": "field_variable", "name": "VAR", "variableTypes": ["float"], "defaultType": "float" },
+        { "type": "input_value", "name": "VALUE", "check": "Number" }
+      ],
+      "previousStatement": null,
+      "nextStatement": null,
+      "colour": 260
+    },
+    {
+      "type": "var_get_float",
+      "message0": t.blockGetFloatMsg || "浮點數 %1",
+      "args0": [
+        { "type": "field_variable", "name": "VAR", "variableTypes": ["float"], "defaultType": "float" }
+      ],
+      "output": "Number",
+      "colour": 260
+    },
+
+    {
+      "type": "var_declare_string",
+      "message0": t.blockDeclareStringMsg || "宣告文字(String) %1 = %2",
+      "args0": [
+        { "type": "field_variable", "name": "VAR", "variableTypes": ["String"], "defaultType": "String" },
+        { "type": "input_value", "name": "VALUE", "check": "String" }
+      ],
+      "previousStatement": null,
+      "nextStatement": null,
+      "colour": 160
+    },
+    {
+      "type": "var_set_string",
+      "message0": t.blockSetStringMsg || "設定文字 %1 = %2",
+      "args0": [
+        { "type": "field_variable", "name": "VAR", "variableTypes": ["String"], "defaultType": "String" },
+        { "type": "input_value", "name": "VALUE", "check": "String" }
+      ],
+      "previousStatement": null,
+      "nextStatement": null,
+      "colour": 160
+    },
+    {
+      "type": "var_get_string",
+      "message0": t.blockGetStringMsg || "文字 %1",
+      "args0": [
+        { "type": "field_variable", "name": "VAR", "variableTypes": ["String"], "defaultType": "String" }
+      ],
+      "output": "String",
+      "colour": 160
     }
   ]);
 }
