@@ -42,7 +42,7 @@ body {
 /* 編輯器容器 */
 #editor-container {
   display: flex;
-  gap: 15px;
+  gap: 0;
   height: calc(100vh - 80px); /* 扣除導覽列高度 */
   padding: 15px;
   box-sizing: border-box;
@@ -50,18 +50,38 @@ body {
 
 /* 積木區 UI */
 #blocklyDiv {
-  flex: 6;
-  min-width: 300px;
+  flex: 0 0 60%;
+  min-width: 260px;
   border-radius: 8px;
   box-shadow: 0 4px 10px rgba(0,0,0,0.1);
   background: #fff;
   overflow: hidden;
 }
 
+#paneSplitter {
+  flex: 0 0 10px;
+  margin: 0 8px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #d0d7de 0%, #b8c1cc 100%);
+  cursor: col-resize;
+  position: relative;
+}
+
+#paneSplitter::before {
+  content: '';
+  position: absolute;
+  top: 30%;
+  bottom: 30%;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: rgba(44, 62, 80, 0.5);
+}
+
 /* 代碼預覽區 UI (改為黑底綠字的 IDE 風格) */
 #codeOutput {
-  flex: 4;
-  min-width: 300px;
+  flex: 1 1 auto;
+  min-width: 260px;
   border-radius: 8px;
   box-shadow: 0 4px 10px rgba(0,0,0,0.1);
   padding: 20px;
@@ -84,10 +104,15 @@ body {
     flex-direction: column; /* 螢幕過窄時，改為上下排列 */
     height: auto;
   }
+  #paneSplitter {
+    display: none;
+  }
   #blocklyDiv {
     height: 50vh; /* 積木區佔半個螢幕高 */
+    flex: 1 1 auto;
   }
   #codeOutput {
     height: 35vh; /* 代碼區佔其餘高度 */
+    flex: 1 1 auto;
   }
 }

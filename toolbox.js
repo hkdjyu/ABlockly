@@ -162,14 +162,6 @@ function getToolbox(t, workspace = null) {
       },
       {
         "kind": "category",
-        "name": t.catArrays || "Arrays",
-        "colour": "260",
-        "contents": [
-          { "kind": "label", "text": t.arraysComingSoon || "陣列功能尚未完成，請先使用此分類入口。" }
-        ]
-      },
-      {
-        "kind": "category",
         "name": t.catVariables || "變數",
         "colour": "330",
         // 使用我們上方動態產生的內容
@@ -188,7 +180,120 @@ function getToolbox(t, workspace = null) {
         "contents": [
           { "kind": "block", "type": "esp32_pin_mode" }
         ]
-      }
+      },
+      {
+        "kind": "category",
+        "name": t.catArrays || "Arrays",
+        "colour": "260",
+        "disabled": true,
+        "contents": [
+          {
+            "kind": "category",
+            "name": t.arrCatCreate || "創建",
+            "contents": [
+              {
+                "kind": "block",
+                "type": "arrays_set_number_list",
+                "inputs": {
+                  "VALUES": {
+                    "shadow": { "type": "lists_create_with" }
+                  }
+                }
+              },
+              {
+                "kind": "block",
+                "type": "arrays_set_text_list",
+                "inputs": {
+                  "VALUES": {
+                    "shadow": { "type": "lists_create_with" }
+                  }
+                }
+              },
+              { "kind": "block", "type": "arrays_empty_array" }
+            ]
+          },
+          {
+            "kind": "category",
+            "name": t.arrCatRead || "讀取",
+            "contents": [
+              { "kind": "block", "type": "arrays_length" },
+              {
+                "kind": "block",
+                "type": "arrays_get_at",
+                "inputs": {
+                  "INDEX": {
+                    "shadow": { "type": "math_number", "fields": { "NUM": 0 } }
+                  }
+                }
+              },
+              {
+                "kind": "block",
+                "type": "arrays_get_remove_at",
+                "inputs": {
+                  "INDEX": {
+                    "shadow": { "type": "math_number", "fields": { "NUM": 0 } }
+                  }
+                }
+              },
+              { "kind": "block", "type": "arrays_get_remove_first" },
+              { "kind": "block", "type": "arrays_get_remove_last" },
+              { "kind": "block", "type": "arrays_get_random" }
+            ]
+          },
+          {
+            "kind": "category",
+            "name": t.arrCatModify || "修改",
+            "contents": [
+              {
+                "kind": "block",
+                "type": "arrays_set_at",
+                "inputs": {
+                  "INDEX": {
+                    "shadow": { "type": "math_number", "fields": { "NUM": 0 } }
+                  }
+                }
+              },
+              { "kind": "block", "type": "arrays_add_end" },
+              { "kind": "block", "type": "arrays_remove_last" },
+              { "kind": "block", "type": "arrays_remove_first" },
+              { "kind": "block", "type": "arrays_insert_beginning" },
+              {
+                "kind": "block",
+                "type": "arrays_insert_at",
+                "inputs": {
+                  "INDEX": {
+                    "shadow": { "type": "math_number", "fields": { "NUM": 0 } }
+                  }
+                }
+              },
+              {
+                "kind": "block",
+                "type": "arrays_remove_at",
+                "inputs": {
+                  "INDEX": {
+                    "shadow": { "type": "math_number", "fields": { "NUM": 0 } }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "category",
+            "name": t.arrCatOperate || "操作",
+            "contents": [
+              { "kind": "block", "type": "arrays_index_of" },
+              { "kind": "block", "type": "arrays_reverse" }
+            ]
+          },
+          {
+            "kind": "category",
+            "name": t.arrCatDelete || "刪除",
+            "contents": [
+              { "kind": "block", "type": "arrays_delete" }
+            ]
+          }
+        ]
+      },
     ]
   };
 }

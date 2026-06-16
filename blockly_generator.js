@@ -295,6 +295,152 @@ Blockly.Arduino.forBlock['variables_set_dynamic'] = function(block) {
   return getBlocklyVariableName(block) + ' = ' + value + ';\n';
 };
 
+function getArrayVariableModel(block, fieldName = 'LIST') {
+  const variableId = block.getFieldValue(fieldName);
+  return block.workspace.getVariableById(variableId);
+}
+
+function getArrayVariableName(block, fieldName = 'LIST') {
+  const variableModel = getArrayVariableModel(block, fieldName);
+  return variableModel ? getSafeVarName(variableModel.name) : 'unknown_array';
+}
+
+function getArrayDefaultValue(block, fieldName = 'LIST') {
+  const variableModel = getArrayVariableModel(block, fieldName);
+  if (!variableModel) return '0';
+  return variableModel.type === 'TextArray' ? 'String("")' : '0';
+}
+
+Blockly.Arduino.forBlock['lists_create_empty'] = function() {
+  return ['{}', Blockly.Arduino.ORDER_ATOMIC];
+};
+
+Blockly.Arduino.forBlock['lists_create_with'] = function(block) {
+  const values = [];
+  const itemCount = Number(block.itemCount_ || 0);
+  for (let index = 0; index < itemCount; index++) {
+    values.push(Blockly.Arduino.valueToCode(block, 'ADD' + index, Blockly.Arduino.ORDER_NONE) || '0');
+  }
+  return ['{' + values.join(', ') + '}', Blockly.Arduino.ORDER_ATOMIC];
+};
+
+Blockly.Arduino.forBlock['arrays_empty_array'] = function() {
+  return ['{}', Blockly.Arduino.ORDER_ATOMIC];
+};
+
+Blockly.Arduino.forBlock['arrays_set_number_list'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  const values = Blockly.Arduino.valueToCode(block, 'VALUES', Blockly.Arduino.ORDER_ASSIGNMENT) || '{}';
+  return listName + ' = ' + values + ';\n';
+};
+
+Blockly.Arduino.forBlock['arrays_set_text_list'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  const values = Blockly.Arduino.valueToCode(block, 'VALUES', Blockly.Arduino.ORDER_ASSIGNMENT) || '{}';
+  return listName + ' = ' + values + ';\n';
+};
+
+Blockly.Arduino.forBlock['arrays_length'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  return [listName + '.size()', Blockly.Arduino.ORDER_ATOMIC];
+};
+
+Blockly.Arduino.forBlock['arrays_get_at'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  const index = Blockly.Arduino.valueToCode(block, 'INDEX', Blockly.Arduino.ORDER_NONE) || '0';
+  const defaultValue = getArrayDefaultValue(block, 'LIST');
+  const code = '([&]() -> auto { int __i = (int)(' + index + '); if (__i < 0 || __i >= (int)' + listName + '.size()) return ' + defaultValue + '; return ' + listName + '[__i]; })()';
+  return [code, Blockly.Arduino.ORDER_FUNCTION_CALL || Blockly.Arduino.ORDER_ATOMIC];
+};
+
+Blockly.Arduino.forBlock['arrays_get_remove_at'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  const index = Blockly.Arduino.valueToCode(block, 'INDEX', Blockly.Arduino.ORDER_NONE) || '0';
+  const defaultValue = getArrayDefaultValue(block, 'LIST');
+  const code = '([&]() -> auto { int __i = (int)(' + index + '); if (__i < 0 || __i >= (int)' + listName + '.size()) return ' + defaultValue + '; auto __v = ' + listName + '[__i]; ' + listName + '.erase(' + listName + '.begin() + __i); return __v; })()';
+  return [code, Blockly.Arduino.ORDER_FUNCTION_CALL || Blockly.Arduino.ORDER_ATOMIC];
+};
+
+Blockly.Arduino.forBlock['arrays_get_remove_first'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  const defaultValue = getArrayDefaultValue(block, 'LIST');
+  const code = '([&]() -> auto { if (' + listName + '.empty()) return ' + defaultValue + '; auto __v = ' + listName + '.front(); ' + listName + '.erase(' + listName + '.begin()); return __v; })()';
+  return [code, Blockly.Arduino.ORDER_FUNCTION_CALL || Blockly.Arduino.ORDER_ATOMIC];
+};
+
+Blockly.Arduino.forBlock['arrays_get_remove_last'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  const defaultValue = getArrayDefaultValue(block, 'LIST');
+  const code = '([&]() -> auto { if (' + listName + '.empty()) return ' + defaultValue + '; auto __v = ' + listName + '.back(); ' + listName + '.pop_back(); return __v; })()';
+  return [code, Blockly.Arduino.ORDER_FUNCTION_CALL || Blockly.Arduino.ORDER_ATOMIC];
+};
+
+Blockly.Arduino.forBlock['arrays_get_random'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  const defaultValue = getArrayDefaultValue(block, 'LIST');
+  const code = '([&]() -> auto { if (' + listName + '.empty()) return ' + defaultValue + '; int __i = random(' + listName + '.size()); return ' + listName + '[__i]; })()';
+  return [code, Blockly.Arduino.ORDER_FUNCTION_CALL || Blockly.Arduino.ORDER_ATOMIC];
+};
+
+Blockly.Arduino.forBlock['arrays_set_at'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  const index = Blockly.Arduino.valueToCode(block, 'INDEX', Blockly.Arduino.ORDER_NONE) || '0';
+  const value = Blockly.Arduino.valueToCode(block, 'VALUE', Blockly.Arduino.ORDER_ASSIGNMENT) || '0';
+  return '{ int __i = (int)(' + index + '); if (__i >= 0 && __i < (int)' + listName + '.size()) { ' + listName + '[__i] = ' + value + '; } }\n';
+};
+
+Blockly.Arduino.forBlock['arrays_add_end'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  const value = Blockly.Arduino.valueToCode(block, 'VALUE', Blockly.Arduino.ORDER_ASSIGNMENT) || '0';
+  return listName + '.push_back(' + value + ');\n';
+};
+
+Blockly.Arduino.forBlock['arrays_remove_last'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  return 'if (!' + listName + '.empty()) { ' + listName + '.pop_back(); }\n';
+};
+
+Blockly.Arduino.forBlock['arrays_remove_first'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  return 'if (!' + listName + '.empty()) { ' + listName + '.erase(' + listName + '.begin()); }\n';
+};
+
+Blockly.Arduino.forBlock['arrays_insert_beginning'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  const value = Blockly.Arduino.valueToCode(block, 'VALUE', Blockly.Arduino.ORDER_ASSIGNMENT) || '0';
+  return listName + '.insert(' + listName + '.begin(), ' + value + ');\n';
+};
+
+Blockly.Arduino.forBlock['arrays_insert_at'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  const index = Blockly.Arduino.valueToCode(block, 'INDEX', Blockly.Arduino.ORDER_NONE) || '0';
+  const value = Blockly.Arduino.valueToCode(block, 'VALUE', Blockly.Arduino.ORDER_ASSIGNMENT) || '0';
+  return '{ int __i = (int)(' + index + '); if (__i < 0) __i = 0; if (__i > (int)' + listName + '.size()) __i = ' + listName + '.size(); ' + listName + '.insert(' + listName + '.begin() + __i, ' + value + '); }\n';
+};
+
+Blockly.Arduino.forBlock['arrays_remove_at'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  const index = Blockly.Arduino.valueToCode(block, 'INDEX', Blockly.Arduino.ORDER_NONE) || '0';
+  return '{ int __i = (int)(' + index + '); if (__i >= 0 && __i < (int)' + listName + '.size()) { ' + listName + '.erase(' + listName + '.begin() + __i); } }\n';
+};
+
+Blockly.Arduino.forBlock['arrays_index_of'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  const value = Blockly.Arduino.valueToCode(block, 'VALUE', Blockly.Arduino.ORDER_NONE) || '0';
+  const code = '([&]() -> int { for (int __i = 0; __i < (int)' + listName + '.size(); __i++) { if (' + listName + '[__i] == ' + value + ') return __i; } return -1; })()';
+  return [code, Blockly.Arduino.ORDER_FUNCTION_CALL || Blockly.Arduino.ORDER_ATOMIC];
+};
+
+Blockly.Arduino.forBlock['arrays_reverse'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  return 'std::reverse(' + listName + '.begin(), ' + listName + '.end());\n';
+};
+
+Blockly.Arduino.forBlock['arrays_delete'] = function(block) {
+  const listName = getArrayVariableName(block, 'LIST');
+  return listName + '.clear();\n';
+};
+
 // --------------------------- [ 5. 強型別變數區 ] ---------------------------
 
 // --- 整數 (int) ---

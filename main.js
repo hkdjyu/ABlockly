@@ -281,6 +281,61 @@ document.addEventListener("DOMContentLoaded", function () {
     zoom: { controls: true, wheel: true, startScale: 1.0 }
   });
 
+  const editorContainer = document.getElementById('editor-container');
+  const blocklyDiv = document.getElementById('blocklyDiv');
+  const codeOutput = document.getElementById('codeOutput');
+  const paneSplitter = document.getElementById('paneSplitter');
+
+  function setPanelRatio(blocklyRatio) {
+    const clamped = Math.min(0.8, Math.max(0.2, blocklyRatio));
+    blocklyDiv.style.flex = `0 0 ${Math.round(clamped * 100)}%`;
+    codeOutput.style.flex = '1 1 auto';
+    Blockly.svgResize(workspace);
+  }
+
+  function setupPaneResizer() {
+    if (!paneSplitter) return;
+
+    let isDragging = false;
+
+    paneSplitter.addEventListener('pointerdown', function(event) {
+      if (window.matchMedia('(max-width: 850px)').matches) return;
+      isDragging = true;
+      paneSplitter.setPointerCapture(event.pointerId);
+      document.body.style.userSelect = 'none';
+      document.body.style.cursor = 'col-resize';
+    });
+
+    paneSplitter.addEventListener('pointermove', function(event) {
+      if (!isDragging) return;
+      const rect = editorContainer.getBoundingClientRect();
+      const offsetX = event.clientX - rect.left;
+      const ratio = offsetX / rect.width;
+      setPanelRatio(ratio);
+    });
+
+    function stopDragging(event) {
+      if (!isDragging) return;
+      isDragging = false;
+      if (event && paneSplitter.hasPointerCapture(event.pointerId)) {
+        paneSplitter.releasePointerCapture(event.pointerId);
+      }
+      document.body.style.userSelect = '';
+      document.body.style.cursor = '';
+    }
+
+    paneSplitter.addEventListener('pointerup', stopDragging);
+    paneSplitter.addEventListener('pointercancel', stopDragging);
+  }
+
+  function updateSplitterVisibility(workspaceVisible, codeVisible) {
+    if (!paneSplitter) return;
+    paneSplitter.style.display = (workspaceVisible && codeVisible) ? '' : 'none';
+  }
+
+  setupPaneResizer();
+  setPanelRatio(0.6);
+
   workspace.registerButtonCallback('CREATE_INT_VAR', function(button) {
     Blockly.Variables.createVariableButtonHandler(button.getTargetWorkspace(), null, 'int');
   });
@@ -400,6 +455,7 @@ document.addEventListener("DOMContentLoaded", function () {
       blocklyDiv.style.display = 'none'; // 隱藏元素
       this.innerText = t.showWorkspace;
     }
+    updateSplitterVisibility(workspaceVisible, codeVisible);
     
     // 隱藏/顯示會改變版面比例，稍微延遲一下讓瀏覽器重新渲染後再重整積木大小
     setTimeout(() => Blockly.svgResize(workspace), 50);
@@ -420,6 +476,7 @@ document.addEventListener("DOMContentLoaded", function () {
       codeOutput.style.display = 'none';
       this.innerText = t.showCode;
     }
+    updateSplitterVisibility(workspaceVisible, codeVisible);
     
     // 因為代碼區消失會讓積木區變大，必須通知 Blockly 更新畫布大小
     setTimeout(() => Blockly.svgResize(workspace), 50);

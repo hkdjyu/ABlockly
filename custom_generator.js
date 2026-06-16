@@ -67,11 +67,32 @@ Blockly.Arduino.finish = function(code) {
   const allVariables = workspace.getAllVariables().filter(function(variable) {
     return !parameterVariableIds.has(variable.getId());
   });
+  const hasArrayVariable = allVariables.some(function(variable) {
+    return variable.type === 'NumberArray' || variable.type === 'TextArray';
+  });
+
+  function mapVariableTypeToCode(type) {
+    switch (type) {
+      case 'int':
+        return 'int';
+      case 'float':
+        return 'float';
+      case 'String':
+        return 'String';
+      case 'NumberArray':
+        return 'std::vector<float>';
+      case 'TextArray':
+        return 'std::vector<String>';
+      default:
+        return 'int';
+    }
+  }
+
   let globalVarCode = '';
   
   allVariables.forEach(function(variable) {
-    // 取得我們在 toolbox 建立時指定的型別 (int, float, String)
-    const type = variable.type || 'int'; 
+    // 取得我們在 toolbox 建立時指定的型別 (int, float, String, NumberArray, TextArray)
+    const type = mapVariableTypeToCode(variable.type || 'int');
     // 與各個變數積木共用同一套名稱轉換規則，避免中文名稱前後不一致。
     const safeName = typeof getSafeVarName === 'function'
       ? getSafeVarName(variable.name)
@@ -110,7 +131,8 @@ Blockly.Arduino.finish = function(code) {
   // ==========================================
   // 3. 最終組裝：變數宣告 -> 自訂函式 -> Setup -> Loop
   // ==========================================
-  return globalVarCode + procedureCode + setupCode + '\n' + loopCode;
+  const includeCode = hasArrayVariable ? '#include <vector>\n#include <algorithm>\n\n' : '';
+  return includeCode + globalVarCode + procedureCode + setupCode + '\n' + loopCode;
 };
 
 Blockly.Arduino.scrub_ = function(block, code, opt_thisOnly) {
